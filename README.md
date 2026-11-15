@@ -37,37 +37,57 @@ Check out our [Next.js deployment documentation](https://next.js.org/docs/app/bu
 
 ## Deploy manual a Git
 
-Para sincronizar cambios locales con el repositorio remoto:
+Repo remoto: `git@github.com:gustallafermrd/circuitonew.git` (rama `main`).
+
+### 1. Sincronizar con el remoto (siempre primero)
 
 ```bash
-# 1. Ver el estado de los cambios
 git status
-
-# 2. Agregar archivos modificados (o git add . para todos)
-git add .
-
-# 3. Commitear con mensaje descriptivo
-git commit -m "descripción de los cambios"
-
-# 4. Subir al repositorio remoto
-git push origin main
+git pull --rebase origin main
 ```
 
-### Flujo típico tras cambios en Joomla
-
-Si actualizaste contenido en Joomla y necesitas regenerar el sitio estático:
+Si `git pull` falla por cambios locales sin commitear, guardalos o descartalos
+antes de continuar:
 
 ```bash
-# 1. Regenerar el build (si usas export estático)
-npm run build
+git stash            # guardar cambios temporalmente
+git pull --rebase origin main
+git stash pop        # recuperarlos después
+```
 
-# 2. Verificar que todo compile correctamente
-npm run lint
+### 2. Publicar cambios reales
 
-# 3. Commitear y pushear
+```bash
+git status
 git add .
-git commit -m "rebuild: reflejar cambios en Joomla DB"
+git commit -m "descripción de los cambios"
 git push origin main
 ```
 
-El deploy en Vercel se disparará automáticamente al hacer push a `main`.
+### 3. Forzar actualización de la API de Joomla (push vacío)
+
+Cuando solo necesitás que se regenere/redeploye el sitio (por ejemplo, porque
+cambió contenido en Joomla y no hay cambios de código), hacé un commit vacío:
+
+```bash
+git pull --rebase origin main
+git commit --allow-empty -m "chore: trigger rebuild para reflejar cambios en Joomla API"
+git push origin main
+```
+
+Un commit vacío dispara el webhook de deploy en Vercel/VPS igual que un commit
+normal, sin modificar archivos.
+
+### 4. Verificar antes de pushear (opcional pero recomendado)
+
+```bash
+npm run lint
+npm run build
+```
+
+### Notas
+
+- Nunca hagas `git push --force` sobre `main`.
+- Si el push es rechazado (`non-fast-forward`), ejecutá `git pull --rebase origin main`
+  y volvé a intentar.
+- El deploy se dispara automáticamente al hacer push a `main`.
